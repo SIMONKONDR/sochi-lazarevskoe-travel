@@ -221,7 +221,8 @@
       selectedForecast.innerHTML=`<span class="selected-weather-icon">${weatherIcon(forecast.condition,forecast.weatherCode)}</span><div><strong>${dateText(selectedCalendarDate)}</strong><span>${forecast.condition}${forecast.precipitationProbability?` · осадки ${forecast.precipitationProbability}%`:''}</span></div><b>${Number.isFinite(forecast.max)?Math.round(forecast.max)+'°':''}${Number.isFinite(forecast.min)?` / ${Math.round(forecast.min)}°`:''}</b>`;
       overviewGrid.classList.add('weather-selected');
     }else{
-      selectedForecast.hidden=true;
+      selectedForecast.hidden=false;
+      selectedForecast.innerHTML=`<span class="selected-weather-icon" aria-hidden="true">☁</span><div><strong>${dateText(selectedCalendarDate)}</strong><span>Подробный прогноз на эту дату пока недоступен</span></div>`;
       overviewGrid.classList.remove('weather-selected');
     }
     renderCalendar();
@@ -323,7 +324,9 @@
   }
   setDailyTour();
   dailyTour.addEventListener('click', event => {
-    if(event.target.closest('button,a'))return;
+    if(event.target.closest('button'))return;
+    const link=event.target.closest('a');
+    if(link&&link!==dailyTour)return;
     event.preventDefault();
     if(!currentDailyTour)return;
     const inCurrentView=[...cards.querySelectorAll('.tour-card h3')].some(title=>title.textContent.trim()===currentDailyTour.title);
@@ -333,6 +336,22 @@
     }
     const card=[...cards.querySelectorAll('.tour-card')].find(item=>item.querySelector('h3')?.textContent.trim()===currentDailyTour.title);
     card?.querySelector('.tour-open')?.click();
+  });
+
+  document.querySelector('.footer-tour-list').addEventListener('click',event=>{
+    const link=event.target.closest('a[data-tour-targets]');
+    if(!link)return;
+    event.preventDefault();
+    const titles=link.dataset.tourTargets.split('|');
+    const allFilter=filters.find(button=>button.dataset.filter==='all');
+    allFilter?.click();
+    window.setTimeout(()=>{
+      const matchingCards=[...cards.querySelectorAll('.tour-card')].filter(card=>titles.includes(card.querySelector('h3')?.textContent.trim()));
+      if(!matchingCards.length)return;
+      matchingCards.forEach(card=>card.classList.add('route-highlight'));
+      matchingCards[0].scrollIntoView({behavior:'smooth',block:'center'});
+      window.setTimeout(()=>matchingCards.forEach(card=>card.classList.remove('route-highlight')),1800);
+    },190);
   });
 
   filters.forEach(button => button.addEventListener('click', () => {
